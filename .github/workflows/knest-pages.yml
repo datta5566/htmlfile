@@ -1,7 +1,8 @@
-name: Deploy KNEST AI Drawing Intelligence
+name: Deploy KNEST Project Hub
 on:
   push:
     paths:
+      - "ua-uc/**"
       - "KNEST_AI_Drawing_Intelligence/**"
       - ".github/workflows/knest-pages.yml"
     branches: ["main"]
@@ -27,7 +28,7 @@ jobs:
       - name: Upload website artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "KNEST_AI_Drawing_Intelligence"
+          path: "."
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
