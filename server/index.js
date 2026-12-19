@@ -10,14 +10,20 @@ const jwt = require("jsonwebtoken");
 const app = express();
 const PORT = Number(process.env.PORT || 10000);
 const ADMIN_ID = String(process.env.ADMIN_ID || "").trim();
-const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || "");
+const ADMIN_PASSWORD_HASH = String(process.env.ADMIN_PASSWORD_HASH || "");
 const JWT_SECRET = String(process.env.JWT_SECRET || "");
 const ALLOWED_ORIGIN = String(process.env.ALLOWED_ORIGIN || "https://datta5566.github.io").trim();
-const PASSWORD_SALT = crypto.randomBytes(16);
-const PASSWORD_HASH = ADMIN_PASSWORD ? crypto.scryptSync(ADMIN_PASSWORD, PASSWORD_SALT, 64) : Buffer.alloc(0);
+function parsePasswordHash(value) {
+  const parts = value.split("$");
+  if (parts.length !== 3 || parts[0] !== "scrypt" ||
+      !/^[a-f0-9]{32}$/i.test(parts[1]) ||
+      !/^[a-f0-9]{128}$/i.test(parts[2])) return null;
+  return { salt: Buffer.from(parts[1], "hex"), hash: Buffer.from(parts[2], "hex") };
+}
+const PASSWORD_CREDENTIAL = parsePasswordHash(ADMIN_PASSWORD_HASH);
 
 function validConfig() {
-  return ADMIN_ID.length > 0 && ADMIN_PASSWORD.length >= 10 && JWT_SECRET.length >= 32;
+  return ADMIN_ID.length > 0 && Boolean(PASSWORD_CREDENTIAL) && JWT_SECRET.length >= 32;
 }
 
 app.disable("x-powered-by");
@@ -42,9 +48,9 @@ const loginLimiter = rateLimit({
 
 function verifyPassword(password) {
   try {
-    if (!PASSWORD_HASH.length) return false;
-    const actual = crypto.scryptSync(password, PASSWORD_SALT, 64);
-    return crypto.timingSafeEqual(actual, PASSWORD_HASH);
+    if (!PASSWORD_CREDENTIAL) return false;
+    const actual = crypto.scryptSync(password, PASSWORD_CREDENTIAL.salt, PASSWORD_CREDENTIAL.hash.length);
+    return crypto.timingSafeEqual(actual, PASSWORD_CREDENTIAL.hash);
   } catch (_) {
     return false;
   }
@@ -83,5 +89,5 @@ app.get("/api/auth/me", (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`KNEST auth API listening on port ${PORT}`);
-  if (!validConfig()) console.warn("Set ADMIN_ID, ADMIN_PASSWORD (10+ characters) and JWT_SECRET in the hosting environment.");
+  if (!validConfig()) console.warn("Set ADMIN_ID, ADMIN_PASSWORD_HASH (generated scrypt hash) and JWT_SECRET in the hosting environment.");
 });
