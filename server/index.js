@@ -10,12 +10,14 @@ const jwt = require("jsonwebtoken");
 const app = express();
 const PORT = Number(process.env.PORT || 10000);
 const ADMIN_ID = String(process.env.ADMIN_ID || "").trim();
-const ADMIN_PASSWORD_HASH = String(process.env.ADMIN_PASSWORD_HASH || "");
+const ADMIN_PASSWORD = String(process.env.ADMIN_PASSWORD || "");
 const JWT_SECRET = String(process.env.JWT_SECRET || "");
 const ALLOWED_ORIGIN = String(process.env.ALLOWED_ORIGIN || "https://datta5566.github.io").trim();
+const PASSWORD_SALT = crypto.randomBytes(16);
+const PASSWORD_HASH = ADMIN_PASSWORD ? crypto.scryptSync(ADMIN_PASSWORD, PASSWORD_SALT, 64) : Buffer.alloc(0);
 
 function validConfig() {
-  return ADMIN_ID.length > 0 && ADMIN_PASSWORD_HASH.startsWith("scrypt$") && JWT_SECRET.length >= 32;
+  return ADMIN_ID.length > 0 && ADMIN_PASSWORD.length >= 10 && JWT_SECRET.length >= 32;
 }
 
 app.disable("x-powered-by");
@@ -38,15 +40,11 @@ const loginLimiter = rateLimit({
   message: { ok: false, message: "Too many login attempts. Please wait 15 minutes and try again." }
 });
 
-function verifyPassword(password, stored) {
+function verifyPassword(password) {
   try {
-    const parts = stored.split("$");
-    if (parts.length !== 3 || parts[0] !== "scrypt") return false;
-    const salt = Buffer.from(parts[1], "hex");
-    const expected = Buffer.from(parts[2], "hex");
-    if (!salt.length || expected.length !== 64) return false;
-    const actual = crypto.scryptSync(password, salt, 64);
-    return crypto.timingSafeEqual(actual, expected);
+    if (!PASSWORD_HASH.length) return false;
+    const actual = crypto.scryptSync(password, PASSWORD_SALT, 64);
+    return crypto.timingSafeEqual(actual, PASSWORD_HASH);
   } catch (_) {
     return false;
   }
@@ -64,7 +62,7 @@ app.post("/api/auth/login", loginLimiter, (req, res) => {
     return res.status(400).json({ ok: false, message: "Enter your employee ID and password." });
   }
   const idOk = id.toLowerCase() === ADMIN_ID.toLowerCase();
-  const passwordOk = verifyPassword(password, ADMIN_PASSWORD_HASH);
+  const passwordOk = verifyPassword(password);
   if (!idOk || !passwordOk) return res.status(401).json({ ok: false, message: "Employee ID or password is incorrect." });
 
   const token = jwt.sign({ sub: ADMIN_ID, role: "admin" }, JWT_SECRET, { expiresIn: "2h", issuer: "knest-quality-auth", audience: "knest-quality-analytics" });
@@ -85,5 +83,5 @@ app.get("/api/auth/me", (req, res) => {
 
 app.listen(PORT, () => {
   console.log(`KNEST auth API listening on port ${PORT}`);
-  if (!validConfig()) console.warn("Set ADMIN_ID, ADMIN_PASSWORD_HASH and JWT_SECRET in the hosting environment.");
+  if (!validConfig()) console.warn("Set ADMIN_ID, ADMIN_PASSWORD (10+ characters) and JWT_SECRET in the hosting environment.");
 });
