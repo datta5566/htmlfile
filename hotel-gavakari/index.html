@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#151719"><title>Hotel Gavakari | Restaurant Suite</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar" id="sidebar">
+  <div class="brand"><div class="brand-mark">G</div><div><strong>GAVAKARI</strong><small>RESTAURANT SUITE</small></div></div>
+  <div class="side-label">WORKSPACE</div>
+  <nav id="nav">
+    <button class="nav-item active" data-page="dashboard">◫ <span>Dashboard</span></button>
+    <button class="nav-item" data-page="orders">▤ <span>Orders</span><b id="orderBadge">3</b></button>
+    <button class="nav-item" data-page="tables">▦ <span>Tables & QR</span></button>
+    <button class="nav-item" data-page="kitchen">♨ <span>Kitchen Display</span></button>
+    <button class="nav-item" data-page="menu">☷ <span>Menu Management</span></button>
+    <button class="nav-item" data-page="billing">₹ <span>POS Billing</span></button>
+    <div class="side-label">MANAGEMENT</div>
+    <button class="nav-item" data-page="inventory">▧ <span>Inventory</span></button>
+    <button class="nav-item" data-page="customers">♙ <span>Customers</span></button>
+    <button class="nav-item" data-page="reports">▥ <span>Reports</span></button>
+    <button class="nav-item" data-page="settings">⚙ <span>Settings</span></button>
+  </nav>
+  <div class="sidebar-bottom"><div class="demo-dot"></div><div><strong>Demo workspace</strong><small>Data saved in this browser</small></div></div>
+</aside>
+<main class="main">
+<header class="topbar"><button class="mobile-menu" id="mobileMenu">☰</button><div><div class="eyebrow">HOTEL GAVAKARI / <span id="crumb">OVERVIEW</span></div><h1 id="pageTitle">Dashboard</h1></div><div class="top-actions"><span class="live-pill"><i></i> DEMO MODE</span><select id="language" aria-label="Language"><option value="en">English</option><option value="hi">हिंदी</option><option value="mr">मराठी</option></select><div class="avatar">DK</div></div></header>
+<section id="content" class="content"></section>
+<footer>HOTEL GAVAKARI <span>•</span> Restaurant Management Demo <span class="footer-right">HTML · CSS · JavaScript</span></footer>
+</main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body></html>
