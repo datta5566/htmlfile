@@ -743,20 +743,28 @@ function downloadExcel() {
       : "No records available for Excel download.";
     return;
   }
-  const data = exportData.map((row, index) => Object.fromEntries(columns.map(column => [
-    column,
-    column === "SR/NO" ? index + 1 : safeExcelValue(row[column] || "")
-  ])));
-  const worksheet = XLSX.utils.json_to_sheet(data, { header: columns });
+
+  // Keep the report title on row 1, column headings on row 2, and records below.
+  // The previous export overwrote the first heading with the title and merged
+  // the entire heading row, hiding all column names in the downloaded workbook.
   const reportTitle = selectedType
     ? `DAILY SAFETY OBSERVATION SHEET FOR ${selectedType}`
     : "DAILY SAFETY OBSERVATION SHEET FOR UA/UC/NEAR MISS";
-  XLSX.utils.sheet_add_aoa(worksheet, [[reportTitle]], { origin: "A1" });
-  worksheet["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: 14 } }];
-  worksheet["!cols"] = columns.map(column => ({ wch: ["OBSERVATION FOUND", "CORRECTIVE ACTION"].includes(column) ? 38 : 17 }));
+  const bodyRows = exportData.map((row, index) => columns.map(column =>
+    column === "SR/NO" ? index + 1 : safeExcelValue(row[column] || "")
+  ));
+  const worksheet = XLSX.utils.aoa_to_sheet([[reportTitle], columns, ...bodyRows]);
+  worksheet["!merges"] = [{ s: { r: 0, c: 0 }, e: { r: 0, c: columns.length - 1 } }];
+  worksheet["!cols"] = columns.map(column => ({
+    wch: ["OBSERVATION FOUND", "CORRECTIVE ACTION"].includes(column) ? 38 : 17
+  }));
+  worksheet["!autofilter"] = {
+    ref: `A2:${XLSX.utils.encode_col(columns.length - 1)}${bodyRows.length + 2}`
+  };
+  worksheet["!freeze"] = { xSplit: 0, ySplit: 2 };
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, selectedType || "ALL RECORDS");
-  const typePart = selectedType ? `-${selectedType.toLowerCase().replace(/\s+/g, "-")}` : "";
+  const typePart = selectedType ? `-${selectedType.toLowerCase().replace(/\\s+/g, "-")}` : "";
   XLSX.writeFile(workbook, `ua-uc-nearmiss${typePart}-${fmt($("#defaultDate").value || todayIso())}.xlsx`);
   $("#status").textContent = selectedType
     ? `${exportData.length} ${selectedType} records downloaded.`
