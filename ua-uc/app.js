@@ -764,7 +764,7 @@ function downloadExcel() {
   worksheet["!freeze"] = { xSplit: 0, ySplit: 2 };
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, worksheet, selectedType || "ALL RECORDS");
-  const typePart = selectedType ? `-${selectedType.toLowerCase().replace(/\\s+/g, "-")}` : "";
+  const typePart = selectedType ? `-${selectedType.toLowerCase().replace(/\s+/g, "-")}` : "";
   XLSX.writeFile(workbook, `ua-uc-nearmiss${typePart}-${fmt($("#defaultDate").value || todayIso())}.xlsx`);
   $("#status").textContent = selectedType
     ? `${exportData.length} ${selectedType} records downloaded.`
